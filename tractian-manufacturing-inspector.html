@@ -1,0 +1,1652 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Manufacturing QA Inspector — IoT Sensor NPI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0c0f;
+    --bg2: #111418;
+    --bg3: #181c22;
+    --bg4: #1e232b;
+    --border: #2a3040;
+    --border2: #3a4458;
+    --text: #e8ecf0;
+    --text2: #8fa0b8;
+    --text3: #4a5a72;
+    --accent: #00c2ff;
+    --accent2: #0090cc;
+    --green: #00e5a0;
+    --green2: #00a870;
+    --yellow: #ffc142;
+    --red: #ff4d6a;
+    --orange: #ff8a3d;
+    --purple: #a78bfa;
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'IBM Plex Sans', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  /* Layout */
+  .app { display: flex; flex-direction: column; min-height: 100vh; }
+
+  /* Header */
+  header {
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    padding: 0 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 56px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .logo-icon {
+    width: 32px; height: 32px;
+    background: var(--accent);
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--mono);
+    font-weight: 600;
+    font-size: 13px;
+    color: #000;
+    letter-spacing: -0.5px;
+  }
+  .logo-text {
+    font-family: var(--mono);
+    font-weight: 600;
+    font-size: 13px;
+    letter-spacing: 0.04em;
+    color: var(--text);
+  }
+  .logo-sub {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text3);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-top: 1px;
+  }
+  .header-meta {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+  .badge {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 3px 8px;
+    border-radius: 3px;
+    border: 1px solid;
+  }
+  .badge-live { color: var(--green); border-color: var(--green2); background: rgba(0,229,160,0.08); }
+  .badge-rev { color: var(--text3); border-color: var(--border); }
+
+  /* Main layout */
+  .main { display: flex; flex: 1; }
+
+  /* Sidebar */
+  .sidebar {
+    width: 220px;
+    background: var(--bg2);
+    border-right: 1px solid var(--border);
+    padding: 24px 0;
+    flex-shrink: 0;
+    position: sticky;
+    top: 56px;
+    height: calc(100vh - 56px);
+    overflow-y: auto;
+  }
+  .sidebar-section { margin-bottom: 8px; }
+  .sidebar-label {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text3);
+    padding: 0 20px;
+    margin-bottom: 6px;
+  }
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 20px;
+    cursor: pointer;
+    transition: all 0.15s;
+    border-left: 2px solid transparent;
+    color: var(--text2);
+    font-size: 13px;
+    user-select: none;
+  }
+  .nav-item:hover { background: var(--bg3); color: var(--text); }
+  .nav-item.active {
+    background: rgba(0,194,255,0.07);
+    border-left-color: var(--accent);
+    color: var(--accent);
+  }
+  .nav-icon { font-size: 15px; width: 18px; text-align: center; }
+  .nav-count {
+    margin-left: auto;
+    font-family: var(--mono);
+    font-size: 10px;
+    background: var(--bg4);
+    padding: 1px 6px;
+    border-radius: 10px;
+    color: var(--text3);
+  }
+  .nav-count.warn { background: rgba(255,193,66,0.15); color: var(--yellow); }
+  .nav-count.bad { background: rgba(255,77,106,0.15); color: var(--red); }
+
+  /* Content */
+  .content { flex: 1; padding: 32px; overflow-y: auto; }
+
+  /* Panels */
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* Page title */
+  .page-title {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 28px;
+  }
+  .page-title h1 {
+    font-size: 22px;
+    font-weight: 500;
+    letter-spacing: -0.3px;
+  }
+  .page-title p {
+    font-size: 13px;
+    color: var(--text2);
+    margin-top: 4px;
+  }
+
+  /* Stats bar */
+  .stats-bar {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+  .stat-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px 20px;
+  }
+  .stat-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 8px;
+  }
+  .stat-value {
+    font-family: var(--mono);
+    font-size: 28px;
+    font-weight: 600;
+    letter-spacing: -1px;
+    line-height: 1;
+  }
+  .stat-sub {
+    font-size: 11px;
+    color: var(--text3);
+    margin-top: 4px;
+  }
+  .c-green { color: var(--green); }
+  .c-yellow { color: var(--yellow); }
+  .c-red { color: var(--red); }
+  .c-accent { color: var(--accent); }
+  .c-text2 { color: var(--text2); }
+
+  /* Section card */
+  .card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-bottom: 20px;
+    overflow: hidden;
+  }
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg3);
+  }
+  .card-title {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text2);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-body { padding: 20px; }
+
+  /* Checklist */
+  .checklist-group { margin-bottom: 24px; }
+  .checklist-group-title {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .checklist-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 6px;
+    margin-bottom: 4px;
+    transition: background 0.15s;
+    cursor: pointer;
+  }
+  .checklist-item:hover { background: var(--bg3); }
+  .checklist-item.checked { opacity: 0.55; }
+  .checklist-item.fail { background: rgba(255,77,106,0.06); border: 1px solid rgba(255,77,106,0.2); }
+  .check-box {
+    width: 18px; height: 18px;
+    border: 1.5px solid var(--border2);
+    border-radius: 4px;
+    flex-shrink: 0;
+    margin-top: 1px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px;
+    transition: all 0.15s;
+    background: var(--bg4);
+  }
+  .checklist-item.checked .check-box { background: var(--green2); border-color: var(--green); color: #000; }
+  .checklist-item.fail .check-box { background: rgba(255,77,106,0.2); border-color: var(--red); color: var(--red); }
+  .check-label { flex: 1; }
+  .check-label strong {
+    display: block;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+    margin-bottom: 2px;
+  }
+  .check-label span {
+    font-size: 12px;
+    color: var(--text2);
+    font-family: var(--mono);
+  }
+  .check-actions { display: flex; gap: 6px; align-items: center; }
+  .btn-fail {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 3px;
+    border: 1px solid rgba(255,77,106,0.4);
+    background: rgba(255,77,106,0.08);
+    color: var(--red);
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.05em;
+  }
+  .btn-fail:hover { background: rgba(255,77,106,0.2); }
+  .btn-ok {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 3px;
+    border: 1px solid var(--border2);
+    background: var(--bg4);
+    color: var(--text2);
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.05em;
+  }
+  .btn-ok:hover { border-color: var(--green2); color: var(--green); }
+
+  /* Progress bar */
+  .progress-wrap {
+    background: var(--bg4);
+    height: 4px;
+    border-radius: 2px;
+    overflow: hidden;
+    margin-bottom: 6px;
+  }
+  .progress-bar {
+    height: 100%;
+    border-radius: 2px;
+    background: var(--accent);
+    transition: width 0.5s ease;
+  }
+  .progress-bar.warn { background: var(--yellow); }
+  .progress-bar.good { background: var(--green); }
+
+  /* RCA Table */
+  .rca-table { width: 100%; border-collapse: collapse; }
+  .rca-table th {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text3);
+    text-align: left;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg3);
+  }
+  .rca-table td {
+    padding: 12px 12px;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+    vertical-align: top;
+  }
+  .rca-table tr:last-child td { border-bottom: none; }
+  .rca-table tr:hover td { background: var(--bg3); }
+  .severity {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 3px;
+    letter-spacing: 0.05em;
+    font-weight: 600;
+  }
+  .sev-high { background: rgba(255,77,106,0.15); color: var(--red); }
+  .sev-med { background: rgba(255,193,66,0.15); color: var(--yellow); }
+  .sev-low { background: rgba(0,229,160,0.1); color: var(--green); }
+  .why-chain { color: var(--text2); font-size: 12px; font-family: var(--mono); margin-top: 4px; }
+
+  /* GD&T */
+  .gdt-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  .gdt-item {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 16px;
+  }
+  .gdt-symbol {
+    font-family: var(--mono);
+    font-size: 24px;
+    font-weight: 600;
+    color: var(--accent);
+    margin-bottom: 8px;
+  }
+  .gdt-name {
+    font-size: 13px;
+    font-weight: 500;
+    margin-bottom: 4px;
+  }
+  .gdt-nominal, .gdt-actual, .gdt-tol {
+    font-family: var(--mono);
+    font-size: 12px;
+    display: flex;
+    justify-content: space-between;
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px solid var(--border);
+    color: var(--text2);
+  }
+  .gdt-status {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 3px;
+    margin-top: 8px;
+    display: inline-block;
+    letter-spacing: 0.05em;
+  }
+  .status-pass { background: rgba(0,229,160,0.12); color: var(--green); }
+  .status-fail { background: rgba(255,77,106,0.12); color: var(--red); }
+  .status-warn { background: rgba(255,193,66,0.12); color: var(--yellow); }
+
+  /* NPI Report */
+  .timeline {
+    position: relative;
+    padding-left: 28px;
+  }
+  .timeline::before {
+    content: '';
+    position: absolute;
+    left: 8px;
+    top: 8px;
+    bottom: 8px;
+    width: 1px;
+    background: var(--border);
+  }
+  .timeline-item {
+    position: relative;
+    margin-bottom: 20px;
+  }
+  .timeline-dot {
+    position: absolute;
+    left: -24px;
+    top: 4px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    border: 2px solid;
+  }
+  .dot-done { border-color: var(--green); background: var(--green2); }
+  .dot-active { border-color: var(--accent); background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+  .dot-todo { border-color: var(--border2); background: var(--bg4); }
+  .timeline-title {
+    font-size: 13px;
+    font-weight: 500;
+    margin-bottom: 3px;
+  }
+  .timeline-meta {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text3);
+    margin-bottom: 6px;
+  }
+  .timeline-note {
+    font-size: 12px;
+    color: var(--text2);
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 8px 12px;
+    font-family: var(--mono);
+  }
+
+  /* Score ring */
+  .score-wrap {
+    display: flex;
+    align-items: center;
+    gap: 32px;
+    margin-bottom: 24px;
+  }
+  .score-ring {
+    position: relative;
+    width: 120px;
+    height: 120px;
+    flex-shrink: 0;
+  }
+  .score-ring svg { transform: rotate(-90deg); }
+  .score-number {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+  }
+  .score-number span {
+    font-family: var(--mono);
+    font-size: 28px;
+    font-weight: 600;
+    color: var(--green);
+    display: block;
+    line-height: 1;
+  }
+  .score-number small {
+    font-size: 10px;
+    color: var(--text3);
+    font-family: var(--mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .score-details { flex: 1; }
+  .score-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+    font-size: 13px;
+  }
+  .score-row-label { color: var(--text2); width: 140px; flex-shrink: 0; }
+  .score-row-bar { flex: 1; background: var(--bg4); height: 4px; border-radius: 2px; overflow: hidden; }
+  .score-row-fill { height: 100%; border-radius: 2px; background: var(--green); }
+  .score-row-val { font-family: var(--mono); font-size: 11px; color: var(--text3); width: 36px; text-align: right; }
+
+  /* Buttons */
+  .btn {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.05em;
+    padding: 7px 16px;
+    border-radius: 5px;
+    cursor: pointer;
+    border: 1px solid;
+    transition: all 0.15s;
+    text-transform: uppercase;
+  }
+  .btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #000;
+    font-weight: 600;
+  }
+  .btn-primary:hover { background: #33cfff; }
+  .btn-ghost {
+    background: transparent;
+    border-color: var(--border2);
+    color: var(--text2);
+  }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* Input */
+  .field { margin-bottom: 16px; }
+  .field label {
+    display: block;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 6px;
+  }
+  .field input, .field select, .field textarea {
+    width: 100%;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 9px 12px;
+    outline: none;
+    transition: border 0.15s;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus {
+    border-color: var(--accent);
+  }
+  .field select option { background: var(--bg2); }
+
+  /* Sensor info bar */
+  .sensor-info-bar {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 28px;
+  }
+  .sensor-info-item {
+    background: var(--bg2);
+    padding: 12px 16px;
+  }
+  .sensor-info-label {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 4px;
+  }
+  .sensor-info-val {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  /* Report actions */
+  .report-actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 20px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+
+  /* Dashboard mini chart */
+  .mini-chart {
+    display: flex;
+    align-items: flex-end;
+    gap: 4px;
+    height: 40px;
+    margin-top: 8px;
+  }
+  .mini-bar {
+    flex: 1;
+    border-radius: 2px 2px 0 0;
+    background: var(--accent);
+    opacity: 0.6;
+    min-height: 4px;
+    transition: opacity 0.15s;
+  }
+  .mini-bar:hover { opacity: 1; }
+  .mini-bar.bad { background: var(--red); }
+  .mini-bar.warn { background: var(--yellow); }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    gap: 0;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 24px;
+  }
+  .tab {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 10px 18px;
+    cursor: pointer;
+    color: var(--text3);
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    transition: all 0.15s;
+  }
+  .tab:hover { color: var(--text2); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  /* Tag */
+  .tag {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 2px 7px;
+    border-radius: 2px;
+    border: 1px solid var(--border);
+    color: var(--text3);
+    margin-left: 6px;
+  }
+
+  /* Tooltip */
+  .tooltip-wrap { position: relative; display: inline-block; }
+  .tooltip {
+    position: absolute;
+    bottom: 110%;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--bg4);
+    border: 1px solid var(--border2);
+    border-radius: 4px;
+    padding: 6px 10px;
+    font-family: var(--mono);
+    font-size: 11px;
+    white-space: nowrap;
+    color: var(--text);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s;
+    z-index: 50;
+  }
+  .tooltip-wrap:hover .tooltip { opacity: 1; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--border2); }
+
+  /* Animate in */
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  .panel.active { animation: fadeUp 0.25s ease; }
+
+  /* Responsive */
+  @media (max-width: 900px) {
+    .stats-bar { grid-template-columns: repeat(2, 1fr); }
+    .gdt-grid { grid-template-columns: 1fr; }
+    .sensor-info-bar { grid-template-columns: repeat(3, 1fr); }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- HEADER -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">MQI</div>
+    <div>
+      <div class="logo-text">Manufacturing QA Inspector</div>
+      <div class="logo-sub">IoT Sensor NPI Platform</div>
+    </div>
+  </div>
+  <div class="header-meta">
+    <span class="badge badge-rev">Rev 1.0</span>
+    <span class="badge badge-live">● Live Session</span>
+    <span style="font-family:var(--mono);font-size:11px;color:var(--text3)" id="clock"></span>
+  </div>
+</header>
+
+<div class="main">
+
+<!-- SIDEBAR -->
+<nav class="sidebar">
+  <div class="sidebar-section">
+    <div class="sidebar-label">Inspection</div>
+    <div class="nav-item active" onclick="goto('dfm')">
+      <span class="nav-icon">⬡</span> DFM / DFA
+      <span class="nav-count warn" id="cnt-dfm">–</span>
+    </div>
+    <div class="nav-item" onclick="goto('gdt')">
+      <span class="nav-icon">⊕</span> GD&T / Metrology
+      <span class="nav-count" id="cnt-gdt">6</span>
+    </div>
+    <div class="nav-item" onclick="goto('rca')">
+      <span class="nav-icon">◎</span> Root Cause Analysis
+      <span class="nav-count bad" id="cnt-rca">2</span>
+    </div>
+  </div>
+  <div class="sidebar-section" style="margin-top:16px;">
+    <div class="sidebar-label">NPI Process</div>
+    <div class="nav-item" onclick="goto('npi')">
+      <span class="nav-icon">▷</span> NPI Report
+    </div>
+    <div class="nav-item" onclick="goto('dash')">
+      <span class="nav-icon">▦</span> Dashboard
+    </div>
+  </div>
+  <div style="padding: 16px 20px; margin-top: 24px; border-top: 1px solid var(--border);">
+    <div style="font-family:var(--mono);font-size:9px;letter-spacing:0.1em;text-transform:uppercase;color:var(--text3);margin-bottom:8px;">Active Product</div>
+    <div style="font-family:var(--mono);font-size:12px;color:var(--accent);">SmartTRAC-V3</div>
+    <div style="font-family:var(--mono);font-size:10px;color:var(--text3);margin-top:2px;">Vibration IoT Sensor</div>
+    <div style="margin-top:12px;">
+      <div class="progress-wrap"><div class="progress-bar" id="overall-progress" style="width:0%"></div></div>
+      <div style="font-family:var(--mono);font-size:10px;color:var(--text3)" id="overall-pct">Calculating…</div>
+    </div>
+  </div>
+</nav>
+
+<!-- CONTENT -->
+<div class="content">
+
+<!-- ===== PANEL: DFM/DFA ===== -->
+<div class="panel active" id="panel-dfm">
+  <div class="page-title">
+    <div>
+      <h1>DFM / DFA Checklist</h1>
+      <p>Design for Manufacturability & Assembly — SmartTRAC-V3 Vibration Sensor</p>
+    </div>
+    <button class="btn btn-ghost" onclick="exportReport()">↓ Export Report</button>
+  </div>
+
+  <!-- Sensor info -->
+  <div class="sensor-info-bar">
+    <div class="sensor-info-item">
+      <div class="sensor-info-label">Part Number</div>
+      <div class="sensor-info-val">STR-V3-001</div>
+    </div>
+    <div class="sensor-info-item">
+      <div class="sensor-info-label">Material</div>
+      <div class="sensor-info-val">Al 6061-T6</div>
+    </div>
+    <div class="sensor-info-item">
+      <div class="sensor-info-label">Process</div>
+      <div class="sensor-info-val">CNC + Casting</div>
+    </div>
+    <div class="sensor-info-item">
+      <div class="sensor-info-label">Lot Size</div>
+      <div class="sensor-info-val">500 units</div>
+    </div>
+    <div class="sensor-info-item">
+      <div class="sensor-info-label">Engineer</div>
+      <div class="sensor-info-val">G. Caires</div>
+    </div>
+  </div>
+
+  <!-- Progress -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">▪ Inspection progress</div>
+      <div style="font-family:var(--mono);font-size:11px;color:var(--text3)" id="dfm-progress-text">0 / 12 items</div>
+    </div>
+    <div class="card-body" style="padding:16px 20px;">
+      <div class="progress-wrap"><div class="progress-bar" id="dfm-progress-bar" style="width:0%"></div></div>
+    </div>
+  </div>
+
+  <!-- Group 1: Case Design -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">◈ Case & Mechanical Design</div>
+      <span class="tag">DFM</span>
+    </div>
+    <div class="card-body">
+      <div class="checklist-group">
+        <div class="checklist-item" id="item-0" onclick="toggleItem(0)">
+          <div class="check-box" id="box-0"></div>
+          <div class="check-label">
+            <strong>Wall thickness ≥ 1.5mm throughout</strong>
+            <span>Min wall: 1.5mm | Critical for Al 6061 injection/CNC</span>
+          </div>
+          <div class="check-actions">
+            <button class="btn-ok" onclick="passItem(event,0)">PASS</button>
+            <button class="btn-fail" onclick="failItem(event,0)">FAIL</button>
+          </div>
+        </div>
+        <div class="checklist-item" id="item-1" onclick="toggleItem(1)">
+          <div class="check-box" id="box-1"></div>
+          <div class="check-label">
+            <strong>Draft angles ≥ 2° on all molded surfaces</strong>
+            <span>Tolerance: 2° min | Prevents die sticking</span>
+          </div>
+          <div class="check-actions">
+            <button class="btn-ok" onclick="passItem(event,1)">PASS</button>
+            <button class="btn-fail" onclick="failItem(event,1)">FAIL</button>
+          </div>
+        </div>
+        <div class="checklist-item" id="item-2" onclick="toggleItem(2)">
+          <div class="check-box" id="box-2"></div>
+          <div class="check-label">
+            <strong>Undercuts eliminated or toolpath accessible</strong>
+            <span>No blind undercuts in critical sealing zones</span>
+          </div>
+          <div class="check-actions">
+            <button class="btn-ok" onclick="passItem(event,2)">PASS</button>
+            <button class="btn-fail" onclick="failItem(event,2)">FAIL</button>
+          </div>
+        </div>
+        <div class="checklist-item" id="item-3" onclick="toggleItem(3)">
+          <div class="check-box" id="box-3"></div>
+          <div class="check-label">
+            <strong>Radii ≥ 0.5mm on all interior corners</strong>
+            <span>Stress concentration factor &lt; 2.0</span>
+          </div>
+          <div class="check-actions">
+            <button class="btn-ok" onclick="passItem(event,3)">PASS</button>
+            <button class="btn-fail" onclick="failItem(event,3)">FAIL</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="checklist-group">
+        <div class="checklist-group-title">PCB & Electronics Housing</div>
+        <div class="checklist-item" id="item-4" onclick="toggleItem(4)">
+          <div class="check-box" id="box-4"></div>
+          <div class="check-label">
+            <strong>PCB clearance ≥ 1.0mm from case walls</strong>
+            <span>IPC-2221B compliance | Thermal expansion margin</span>
+          </div>
+          <div class="check-actions">
+            <button class="btn-ok" onclick="passItem(event,4)">PASS</button>
+            <button class="btn-fail" onclick="failItem(event,4)">FAIL</button>
+          </div>
+        </div>
+        <div class="checklist-item" id="item-5" onclick="toggleItem(5)">
+          <div class="check-box" id="box-5"></div>
+          <div class="check-label">
+            <strong>IP67 sealing groove toleranced ±0.05mm</strong>
+            <span>O-ring cross section: 2.4mm | Groove depth: 1.9mm</span>
+          </div>
+          <div class="check-actions">
+            <button class="btn-ok" onclick="passItem(event,5)">PASS</button>
+            <button class="btn-fail" onclick="failItem(event,5)">FAIL</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="checklist-group">
+        <div class="checklist-group-title">Assembly — DFA</div>
+        <div class="checklist-item" id="item-6" onclick="toggleItem(6)">
+          <div class="check-box" id="box-6"></div>
+          <div class="check-label">
+            <strong>Part count minimized — fasteners consolidated</strong>
+            <span>Target: ≤ 4 unique fastener types across assembly</span>
+          </div>
+          <div class="check-actions">
+            <button class="btn-ok" onclick="passItem(event,6)">PASS</button>
+            <button class="btn-fail" onclick="failItem(event,6)">FAIL</button>
+          </div>
+        </div>
+        <div class="checklist-item" id="item-7" onclick="toggleItem(7)">
+          <div class="check-box" id="box-7"></div>
+          <div class="check-label">
+            <strong>Keyed/asymmetric features prevent misassembly</strong>
+            <span>Poka-yoke: connector keying + orientation boss</span>
+          </div>
+          <div class="check-actions">
+            <button class="btn-ok" onclick="passItem(event,7)">PASS</button>
+            <button class="btn-fail" onclick="failItem(event,7)">FAIL</button>
+          </div>
+        </div>
+        <div class="checklist-item" id="item-8" onclick="toggleItem(8)">
+          <div class="check-box" id="box-8"></div>
+          <div class="check-label">
+            <strong>All joints accessible for torque wrench</strong>
+            <span>Min socket clearance: 8mm | Torque spec: 2.5 N·m</span>
+          </div>
+          <div class="check-actions">
+            <button class="btn-ok" onclick="passItem(event,8)">PASS</button>
+            <button class="btn-fail" onclick="failItem(event,8)">FAIL</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="checklist-group">
+        <div class="checklist-group-title">Supplier & Process Validation</div>
+        <div class="checklist-item" id="item-9" onclick="toggleItem(9)">
+          <div class="check-box" id="box-9"></div>
+          <div class="check-label">
+            <strong>Critical dimensions flagged for incoming inspection</strong>
+            <span>AQL 1.0 Level II | Sampling plan per ANSI/ASQ Z1.4</span>
+          </div>
+          <div class="check-actions">
+            <button class="btn-ok" onclick="passItem(event,9)">PASS</button>
+            <button class="btn-fail" onclick="failItem(event,9)">FAIL</button>
+          </div>
+        </div>
+        <div class="checklist-item" id="item-10" onclick="toggleItem(10)">
+          <div class="check-box" id="box-10"></div>
+          <div class="check-label">
+            <strong>Surface finish Ra ≤ 1.6μm on sealing faces</strong>
+            <span>Profilometer verification required at supplier</span>
+          </div>
+          <div class="check-actions">
+            <button class="btn-ok" onclick="passItem(event,10)">PASS</button>
+            <button class="btn-fail" onclick="failItem(event,10)">FAIL</button>
+          </div>
+        </div>
+        <div class="checklist-item" id="item-11" onclick="toggleItem(11)">
+          <div class="check-box" id="box-11"></div>
+          <div class="check-label">
+            <strong>PPAP Level 3 documentation package complete</strong>
+            <span>MSA, control plan, PFMEA, capability study (Cpk ≥ 1.33)</span>
+          </div>
+          <div class="check-actions">
+            <button class="btn-ok" onclick="passItem(event,11)">PASS</button>
+            <button class="btn-fail" onclick="failItem(event,11)">FAIL</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Observations -->
+  <div class="card">
+    <div class="card-header"><div class="card-title">▪ Engineer observations</div></div>
+    <div class="card-body">
+      <div class="field">
+        <label>Notes</label>
+        <textarea rows="3" placeholder="Add inspection notes, deviations, or NCRs here…" style="resize:vertical;"></textarea>
+      </div>
+      <div style="display:flex;gap:12px;">
+        <div class="field" style="flex:1;">
+          <label>Inspection date</label>
+          <input type="date" id="insp-date">
+        </div>
+        <div class="field" style="flex:1;">
+          <label>Inspector signature</label>
+          <input type="text" value="G. Caires — Mfg. Engineer" readonly>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== PANEL: GD&T ===== -->
+<div class="panel" id="panel-gdt">
+  <div class="page-title">
+    <div>
+      <h1>GD&T / Metrology Results</h1>
+      <p>Dimensional verification — SmartTRAC-V3 | CMM + Profilometer data</p>
+    </div>
+    <button class="btn btn-primary" onclick="rerunCMM()">↻ Re-run CMM Simulation</button>
+  </div>
+
+  <!-- Score ring -->
+  <div class="card">
+    <div class="card-header"><div class="card-title">◎ Overall dimensional conformance</div></div>
+    <div class="card-body">
+      <div class="score-wrap">
+        <div class="score-ring">
+          <svg width="120" height="120" viewBox="0 0 120 120">
+            <circle cx="60" cy="60" r="50" fill="none" stroke="#1e232b" stroke-width="10"/>
+            <circle cx="60" cy="60" r="50" fill="none" stroke="#00e5a0" stroke-width="10"
+              stroke-dasharray="314" stroke-dashoffset="47" id="conformance-ring" stroke-linecap="round"/>
+          </svg>
+          <div class="score-number">
+            <span id="score-pct">85%</span>
+            <small>Conformance</small>
+          </div>
+        </div>
+        <div class="score-details">
+          <div class="score-row">
+            <div class="score-row-label">Flatness</div>
+            <div class="score-row-bar"><div class="score-row-fill" style="width:100%"></div></div>
+            <div class="score-row-val">PASS</div>
+          </div>
+          <div class="score-row">
+            <div class="score-row-label">Cylindricity</div>
+            <div class="score-row-bar"><div class="score-row-fill" style="width:100%"></div></div>
+            <div class="score-row-val">PASS</div>
+          </div>
+          <div class="score-row">
+            <div class="score-row-label">True Position</div>
+            <div class="score-row-bar"><div class="score-row-fill" style="width:60%;background:var(--yellow)"></div></div>
+            <div class="score-row-val" style="color:var(--yellow)">WARN</div>
+          </div>
+          <div class="score-row">
+            <div class="score-row-label">Perpendicularity</div>
+            <div class="score-row-bar"><div class="score-row-fill" style="width:100%"></div></div>
+            <div class="score-row-val">PASS</div>
+          </div>
+          <div class="score-row">
+            <div class="score-row-label">Surface Profile</div>
+            <div class="score-row-bar"><div class="score-row-fill" style="width:0%;background:var(--red)"></div></div>
+            <div class="score-row-val" style="color:var(--red)">FAIL</div>
+          </div>
+          <div class="score-row">
+            <div class="score-row-label">Runout</div>
+            <div class="score-row-bar"><div class="score-row-fill" style="width:100%"></div></div>
+            <div class="score-row-val">PASS</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GD&T grid -->
+  <div class="gdt-grid">
+    <div class="gdt-item">
+      <div class="gdt-symbol">⏥</div>
+      <div class="gdt-name">Flatness — Base mounting face</div>
+      <div class="gdt-nominal"><span>Nominal</span><span>±0.02mm</span></div>
+      <div class="gdt-actual"><span>Measured</span><span style="color:var(--green)">0.015mm</span></div>
+      <div class="gdt-tol"><span>Cpk</span><span>1.67</span></div>
+      <div><span class="gdt-status status-pass">✓ PASS</span></div>
+    </div>
+    <div class="gdt-item">
+      <div class="gdt-symbol">⌀</div>
+      <div class="gdt-name">Cylindricity — Sensor bore</div>
+      <div class="gdt-nominal"><span>Nominal</span><span>Ø12.000 ±0.010mm</span></div>
+      <div class="gdt-actual"><span>Measured</span><span style="color:var(--green)">Ø12.004mm</span></div>
+      <div class="gdt-tol"><span>Cpk</span><span>1.45</span></div>
+      <div><span class="gdt-status status-pass">✓ PASS</span></div>
+    </div>
+    <div class="gdt-item">
+      <div class="gdt-symbol">⊕</div>
+      <div class="gdt-name">True Position — M4 mounting holes</div>
+      <div class="gdt-nominal"><span>Nominal</span><span>TP Ø0.1 |A|B|C|</span></div>
+      <div class="gdt-actual"><span>Measured</span><span style="color:var(--yellow)">Ø0.08mm</span></div>
+      <div class="gdt-tol"><span>Cpk</span><span>1.12</span></div>
+      <div><span class="gdt-status status-warn">⚠ MARGINAL — Monitor</span></div>
+    </div>
+    <div class="gdt-item">
+      <div class="gdt-symbol">⊥</div>
+      <div class="gdt-name">Perpendicularity — Connector boss</div>
+      <div class="gdt-nominal"><span>Nominal</span><span>⊥ 0.05 |A|</span></div>
+      <div class="gdt-actual"><span>Measured</span><span style="color:var(--green)">0.032mm</span></div>
+      <div class="gdt-tol"><span>Cpk</span><span>1.56</span></div>
+      <div><span class="gdt-status status-pass">✓ PASS</span></div>
+    </div>
+    <div class="gdt-item">
+      <div class="gdt-symbol">⌓</div>
+      <div class="gdt-name">Surface Profile — O-ring groove</div>
+      <div class="gdt-nominal"><span>Nominal</span><span>Ra ≤ 1.6μm</span></div>
+      <div class="gdt-actual"><span>Measured</span><span style="color:var(--red)">Ra 2.1μm</span></div>
+      <div class="gdt-tol"><span>Cpk</span><span style="color:var(--red)">0.78</span></div>
+      <div><span class="gdt-status status-fail">✗ FAIL — NCR Required</span></div>
+    </div>
+    <div class="gdt-item">
+      <div class="gdt-symbol">↗</div>
+      <div class="gdt-name">Total Runout — Rotor shaft</div>
+      <div class="gdt-nominal"><span>Nominal</span><span>↗ 0.03 |A-B|</span></div>
+      <div class="gdt-actual"><span>Measured</span><span style="color:var(--green)">0.021mm</span></div>
+      <div class="gdt-tol"><span>Cpk</span><span>1.80</span></div>
+      <div><span class="gdt-status status-pass">✓ PASS</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== PANEL: RCA ===== -->
+<div class="panel" id="panel-rca">
+  <div class="page-title">
+    <div>
+      <h1>Root Cause Analysis</h1>
+      <p>Open non-conformances — 5-Why methodology + Ishikawa</p>
+    </div>
+    <button class="btn btn-primary" onclick="addRCA()">+ New NCR</button>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">◎ Active non-conformances</div>
+      <span style="font-family:var(--mono);font-size:11px;color:var(--red)">2 open</span>
+    </div>
+    <div class="card-body" style="padding:0;">
+      <table class="rca-table">
+        <thead>
+          <tr>
+            <th style="width:80px">NCR ID</th>
+            <th>Defect Description</th>
+            <th style="width:80px">Severity</th>
+            <th>5-Why Root Cause Chain</th>
+            <th>Corrective Action</th>
+            <th style="width:80px">Status</th>
+          </tr>
+        </thead>
+        <tbody id="rca-tbody">
+          <tr>
+            <td style="font-family:var(--mono);font-size:12px;color:var(--accent)">NCR-001</td>
+            <td>
+              <strong>Surface roughness out-of-spec on O-ring groove</strong>
+              <div class="why-chain">Ra 2.1μm measured | Spec: ≤ 1.6μm</div>
+            </td>
+            <td><span class="severity sev-high">HIGH</span></td>
+            <td>
+              <div class="why-chain">
+                Why 1: Ra exceeds spec on sealing groove<br>
+                Why 2: Tool wear not detected during run<br>
+                Why 3: No mid-batch tool inspection checkpoint<br>
+                Why 4: Control plan lacked tool-life limit<br>
+                Why 5: → PFMEA not updated post-DV phase
+              </div>
+            </td>
+            <td style="font-size:12px;color:var(--text2)">
+              Update PFMEA. Add tool-life limit (500 cuts). Implement profilometer check every 50 parts.
+            </td>
+            <td>
+              <span class="severity sev-high" style="cursor:pointer" onclick="this.innerHTML=this.innerHTML==='OPEN'?'CLOSED':'OPEN'">OPEN</span>
+            </td>
+          </tr>
+          <tr>
+            <td style="font-family:var(--mono);font-size:12px;color:var(--accent)">NCR-002</td>
+            <td>
+              <strong>True position marginally within spec — requires monitoring</strong>
+              <div class="why-chain">Ø0.08mm deviation | Tolerance: Ø0.1mm | Cpk 1.12</div>
+            </td>
+            <td><span class="severity sev-med">MEDIUM</span></td>
+            <td>
+              <div class="why-chain">
+                Why 1: Hole position drift across batch<br>
+                Why 2: Fixture wear causing datum shift<br>
+                Why 3: Fixture not recalibrated in 3 months<br>
+                Why 4: PM schedule didn't include fixture Cpk<br>
+                Why 5: → Maintenance scope too narrow
+              </div>
+            </td>
+            <td style="font-size:12px;color:var(--text2)">
+              Recalibrate fixture. Add fixture Cpk ≥ 1.67 as quarterly PM item. Flag for SPC monitoring.
+            </td>
+            <td>
+              <span class="severity sev-med" style="cursor:pointer" onclick="this.innerHTML=this.innerHTML==='OPEN'?'CLOSED':'OPEN'">OPEN</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- New NCR form (hidden) -->
+  <div class="card" id="rca-form" style="display:none;">
+    <div class="card-header"><div class="card-title">+ Add new NCR</div></div>
+    <div class="card-body">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+        <div class="field">
+          <label>Defect description</label>
+          <input type="text" id="ncr-desc" placeholder="Describe the non-conformance…">
+        </div>
+        <div class="field">
+          <label>Severity</label>
+          <select id="ncr-sev">
+            <option value="HIGH">HIGH</option>
+            <option value="MEDIUM">MEDIUM</option>
+            <option value="LOW">LOW</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label>Root cause (5-Why summary)</label>
+        <textarea rows="3" id="ncr-why" placeholder="Why 1 → Why 2 → … → Root cause"></textarea>
+      </div>
+      <div class="field">
+        <label>Corrective action</label>
+        <input type="text" id="ncr-action" placeholder="Corrective / preventive action…">
+      </div>
+      <div style="display:flex;gap:10px;">
+        <button class="btn btn-primary" onclick="submitRCA()">Submit NCR</button>
+        <button class="btn btn-ghost" onclick="document.getElementById('rca-form').style.display='none'">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ishikawa summary -->
+  <div class="card">
+    <div class="card-header"><div class="card-title">⊕ Ishikawa — Cause categories (NCR-001)</div></div>
+    <div class="card-body">
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;">
+        <div style="background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:14px;">
+          <div style="font-family:var(--mono);font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:var(--red);margin-bottom:8px;">Machine</div>
+          <div style="font-size:12px;color:var(--text2);line-height:1.6;">CNC tool wear exceeded undocumented limit. Spindle vibration elevated.</div>
+        </div>
+        <div style="background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:14px;">
+          <div style="font-family:var(--mono);font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:var(--yellow);margin-bottom:8px;">Method</div>
+          <div style="font-size:12px;color:var(--text2);line-height:1.6;">Control plan did not define tool-life limit or mid-run surface check.</div>
+        </div>
+        <div style="background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:14px;">
+          <div style="font-family:var(--mono);font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:var(--text3);margin-bottom:8px;">Measurement</div>
+          <div style="font-size:12px;color:var(--text2);line-height:1.6;">Profilometer check only at batch start and end — insufficient sample rate.</div>
+        </div>
+        <div style="background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:14px;">
+          <div style="font-family:var(--mono);font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:var(--text3);margin-bottom:8px;">Material</div>
+          <div style="font-size:12px;color:var(--text2);line-height:1.6;">Al 6061 lot hardness variance ±3 HRB — contributes to tool wear variability.</div>
+        </div>
+        <div style="background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:14px;">
+          <div style="font-family:var(--mono);font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:var(--text3);margin-bottom:8px;">Man</div>
+          <div style="font-size:12px;color:var(--text2);line-height:1.6;">Operator relying on visual inspection — not trained for profilometer use.</div>
+        </div>
+        <div style="background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:14px;">
+          <div style="font-family:var(--mono);font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:var(--text3);margin-bottom:8px;">Environment</div>
+          <div style="font-size:12px;color:var(--text2);line-height:1.6;">Coolant temperature fluctuation during summer months — minor contributor.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== PANEL: NPI REPORT ===== -->
+<div class="panel" id="panel-npi">
+  <div class="page-title">
+    <div>
+      <h1>NPI Phase Report</h1>
+      <p>SmartTRAC-V3 — New Product Introduction tracker</p>
+    </div>
+    <button class="btn btn-ghost" onclick="exportReport()">↓ Export PDF</button>
+  </div>
+
+  <div class="stats-bar" style="grid-template-columns:repeat(3,1fr);margin-bottom:28px;">
+    <div class="stat-card">
+      <div class="stat-label">NPI Phase</div>
+      <div class="stat-value c-accent">PV</div>
+      <div class="stat-sub">Production Validation</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Gate Readiness</div>
+      <div class="stat-value c-yellow">78%</div>
+      <div class="stat-sub">2 gates pending</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Open NCRs</div>
+      <div class="stat-value c-red">2</div>
+      <div class="stat-sub">1 high severity</div>
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+    <div class="card">
+      <div class="card-header"><div class="card-title">▷ NPI Phase timeline</div></div>
+      <div class="card-body">
+        <div class="timeline">
+          <div class="timeline-item">
+            <div class="timeline-dot dot-done"></div>
+            <div class="timeline-title">Concept & Feasibility</div>
+            <div class="timeline-meta">Phase 1 — Completed Jan 2025</div>
+            <div class="timeline-note">DFM review approved. Material selected: Al 6061-T6.</div>
+          </div>
+          <div class="timeline-item">
+            <div class="timeline-dot dot-done"></div>
+            <div class="timeline-title">Design Validation (DV)</div>
+            <div class="timeline-meta">Phase 2 — Completed Feb 2025</div>
+            <div class="timeline-note">25 prototypes. Environmental testing: -40°C to +85°C. IP67 passed.</div>
+          </div>
+          <div class="timeline-item">
+            <div class="timeline-dot dot-done"></div>
+            <div class="timeline-title">Supplier Qualification</div>
+            <div class="timeline-meta">Phase 3 — Completed Mar 2025</div>
+            <div class="timeline-note">3 suppliers evaluated. Primary: Supplier A (Cpk 1.45). PPAP L3 submitted.</div>
+          </div>
+          <div class="timeline-item">
+            <div class="timeline-dot dot-active"></div>
+            <div class="timeline-title">Production Validation (PV) ← Current</div>
+            <div class="timeline-meta">Phase 4 — In progress</div>
+            <div class="timeline-note">500-unit pilot. 2 NCRs open. DFM checklist 67% complete. Target: Cpk ≥ 1.33.</div>
+          </div>
+          <div class="timeline-item">
+            <div class="timeline-dot dot-todo"></div>
+            <div class="timeline-title">Mass Production Release</div>
+            <div class="timeline-meta">Phase 5 — Target: Jun 2025</div>
+            <div class="timeline-note">Gate criteria: 0 open NCRs, Cpk ≥ 1.33 all critical dims, PPAP approved.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><div class="card-title">▪ Gate criteria status</div></div>
+      <div class="card-body">
+        <div style="margin-bottom:16px;">
+          <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px;">
+            <span>DFM/DFA checklist complete</span>
+            <span class="c-yellow" style="font-family:var(--mono);font-size:12px" id="gate-dfm">0%</span>
+          </div>
+          <div class="progress-wrap"><div class="progress-bar warn" id="gate-dfm-bar" style="width:0%"></div></div>
+        </div>
+        <div style="margin-bottom:16px;">
+          <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px;">
+            <span>GD&T conformance ≥ 95%</span>
+            <span class="c-yellow" style="font-family:var(--mono);font-size:12px;">85%</span>
+          </div>
+          <div class="progress-wrap"><div class="progress-bar warn" style="width:85%"></div></div>
+        </div>
+        <div style="margin-bottom:16px;">
+          <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px;">
+            <span>Open NCRs = 0</span>
+            <span class="c-red" style="font-family:var(--mono);font-size:12px;">2 open</span>
+          </div>
+          <div class="progress-wrap"><div class="progress-bar" style="width:0%;background:var(--red)"></div></div>
+        </div>
+        <div style="margin-bottom:16px;">
+          <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px;">
+            <span>Cpk ≥ 1.33 (critical dims)</span>
+            <span class="c-yellow" style="font-family:var(--mono);font-size:12px;">4/6 dims</span>
+          </div>
+          <div class="progress-wrap"><div class="progress-bar warn" style="width:66%"></div></div>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px;">
+            <span>PPAP Level 3 approved</span>
+            <span class="c-green" style="font-family:var(--mono);font-size:12px;">Complete</span>
+          </div>
+          <div class="progress-wrap"><div class="progress-bar good" style="width:100%"></div></div>
+        </div>
+
+        <div class="report-actions">
+          <button class="btn btn-primary" onclick="exportReport()">Generate Full Report</button>
+          <button class="btn btn-ghost" onclick="goto('rca')">Review NCRs →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== PANEL: DASHBOARD ===== -->
+<div class="panel" id="panel-dash">
+  <div class="page-title">
+    <div>
+      <h1>Quality Dashboard</h1>
+      <p>SmartTRAC-V3 — Production validation snapshot</p>
+    </div>
+  </div>
+
+  <div class="stats-bar">
+    <div class="stat-card">
+      <div class="stat-label">DFM Completion</div>
+      <div class="stat-value c-accent" id="dash-dfm">0%</div>
+      <div class="stat-sub">of 12 items</div>
+      <div class="mini-chart" id="dash-chart-dfm"></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">GD&T Conformance</div>
+      <div class="stat-value c-yellow">85%</div>
+      <div class="stat-sub">5/6 dimensions</div>
+      <div class="mini-chart">
+        <div class="mini-bar" style="height:80%"></div>
+        <div class="mini-bar" style="height:100%"></div>
+        <div class="mini-bar" style="height:70%"></div>
+        <div class="mini-bar bad" style="height:20%"></div>
+        <div class="mini-bar" style="height:90%"></div>
+        <div class="mini-bar" style="height:85%"></div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Open NCRs</div>
+      <div class="stat-value c-red">2</div>
+      <div class="stat-sub">1 high | 1 medium</div>
+      <div class="mini-chart">
+        <div class="mini-bar bad" style="height:100%"></div>
+        <div class="mini-bar warn" style="height:60%"></div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">NPI Gate</div>
+      <div class="stat-value c-yellow">78%</div>
+      <div class="stat-sub">PV phase — 2 gaps</div>
+      <div class="mini-chart">
+        <div class="mini-bar" style="height:100%"></div>
+        <div class="mini-bar" style="height:100%"></div>
+        <div class="mini-bar warn" style="height:66%"></div>
+        <div class="mini-bar warn" style="height:85%"></div>
+        <div class="mini-bar bad" style="height:10%"></div>
+      </div>
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:2fr 1fr;gap:20px;">
+    <div class="card">
+      <div class="card-header"><div class="card-title">▪ Inspection history — last 6 batches</div></div>
+      <div class="card-body">
+        <div style="display:flex;align-items:flex-end;gap:8px;height:100px;padding-bottom:8px;border-bottom:1px solid var(--border);">
+          <div style="display:flex;flex-direction:column;align-items:center;gap:4px;flex:1;">
+            <div style="flex:1;display:flex;align-items:flex-end;gap:3px;width:100%;">
+              <div style="flex:1;background:var(--green);opacity:0.7;border-radius:2px 2px 0 0;height:90%;min-height:4px;"></div>
+              <div style="flex:1;background:var(--red);opacity:0.7;border-radius:2px 2px 0 0;height:10%;min-height:4px;"></div>
+            </div>
+            <div style="font-family:var(--mono);font-size:10px;color:var(--text3)">Lot-01</div>
+          </div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:4px;flex:1;">
+            <div style="flex:1;display:flex;align-items:flex-end;gap:3px;width:100%;">
+              <div style="flex:1;background:var(--green);opacity:0.7;border-radius:2px 2px 0 0;height:95%;min-height:4px;"></div>
+              <div style="flex:1;background:var(--red);opacity:0.7;border-radius:2px 2px 0 0;height:5%;min-height:4px;"></div>
+            </div>
+            <div style="font-family:var(--mono);font-size:10px;color:var(--text3)">Lot-02</div>
+          </div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:4px;flex:1;">
+            <div style="flex:1;display:flex;align-items:flex-end;gap:3px;width:100%;">
+              <div style="flex:1;background:var(--green);opacity:0.7;border-radius:2px 2px 0 0;height:88%;min-height:4px;"></div>
+              <div style="flex:1;background:var(--red);opacity:0.7;border-radius:2px 2px 0 0;height:12%;min-height:4px;"></div>
+            </div>
+            <div style="font-family:var(--mono);font-size:10px;color:var(--text3)">Lot-03</div>
+          </div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:4px;flex:1;">
+            <div style="flex:1;display:flex;align-items:flex-end;gap:3px;width:100%;">
+              <div style="flex:1;background:var(--green);opacity:0.7;border-radius:2px 2px 0 0;height:92%;min-height:4px;"></div>
+              <div style="flex:1;background:var(--yellow);opacity:0.7;border-radius:2px 2px 0 0;height:8%;min-height:4px;"></div>
+            </div>
+            <div style="font-family:var(--mono);font-size:10px;color:var(--text3)">Lot-04</div>
+          </div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:4px;flex:1;">
+            <div style="flex:1;display:flex;align-items:flex-end;gap:3px;width:100%;">
+              <div style="flex:1;background:var(--green);opacity:0.7;border-radius:2px 2px 0 0;height:80%;min-height:4px;"></div>
+              <div style="flex:1;background:var(--red);opacity:0.7;border-radius:2px 2px 0 0;height:20%;min-height:4px;"></div>
+            </div>
+            <div style="font-family:var(--mono);font-size:10px;color:var(--text3)">Lot-05</div>
+          </div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:4px;flex:1;">
+            <div style="flex:1;display:flex;align-items:flex-end;gap:3px;width:100%;">
+              <div style="flex:1;background:var(--green);opacity:0.7;border-radius:2px 2px 0 0;height:85%;min-height:4px;"></div>
+              <div style="flex:1;background:var(--red);opacity:0.7;border-radius:2px 2px 0 0;height:15%;min-height:4px;"></div>
+            </div>
+            <div style="font-family:var(--mono);font-size:10px;color:var(--text3)">Lot-06</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:20px;margin-top:10px;">
+          <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text2);">
+            <div style="width:10px;height:10px;background:var(--green);border-radius:2px;opacity:0.7;"></div> Pass
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text2);">
+            <div style="width:10px;height:10px;background:var(--yellow);border-radius:2px;opacity:0.7;"></div> Warning
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text2);">
+            <div style="width:10px;height:10px;background:var(--red);border-radius:2px;opacity:0.7;"></div> Fail
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><div class="card-title">▪ Action items</div></div>
+      <div class="card-body">
+        <div style="margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid var(--border);">
+          <div style="font-family:var(--mono);font-size:10px;color:var(--red);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:4px;">Urgent</div>
+          <div style="font-size:13px;margin-bottom:4px;">Close NCR-001 — O-ring groove Ra</div>
+          <div style="font-size:12px;color:var(--text2);">Update PFMEA + control plan</div>
+        </div>
+        <div style="margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid var(--border);">
+          <div style="font-family:var(--mono);font-size:10px;color:var(--yellow);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:4px;">This week</div>
+          <div style="font-size:13px;margin-bottom:4px;">Fixture Cpk recalibration</div>
+          <div style="font-size:12px;color:var(--text2);">True position back to Cpk ≥ 1.33</div>
+        </div>
+        <div>
+          <div style="font-family:var(--mono);font-size:10px;color:var(--text3);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:4px;">Backlog</div>
+          <div style="font-size:13px;margin-bottom:4px;">Complete DFM checklist</div>
+          <div style="font-size:12px;color:var(--text2);">Remaining items: assembly & supplier</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /content -->
+</div><!-- /main -->
+</div><!-- /app -->
+
+<script>
+// State
+const state = { items: new Array(12).fill(null) }; // null=untouched, true=pass, false=fail
+
+// Nav
+function goto(id) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('panel-' + id).classList.add('active');
+  const map = { dfm: 0, gdt: 1, rca: 2, npi: 3, dash: 4 };
+  document.querySelectorAll('.nav-item')[map[id]]?.classList.add('active');
+  updateGateDFM();
+}
+
+// Checklist logic
+function toggleItem(i) { /* click row = toggle pass */ if (state.items[i] === null) passItem(null, i); }
+
+function passItem(e, i) {
+  if (e) e.stopPropagation();
+  state.items[i] = true;
+  const el = document.getElementById('item-' + i);
+  const box = document.getElementById('box-' + i);
+  el.classList.add('checked'); el.classList.remove('fail');
+  box.innerHTML = '✓';
+  updateDFM();
+}
+
+function failItem(e, i) {
+  if (e) e.stopPropagation();
+  state.items[i] = false;
+  const el = document.getElementById('item-' + i);
+  const box = document.getElementById('box-' + i);
+  el.classList.remove('checked'); el.classList.add('fail');
+  box.innerHTML = '✗';
+  updateDFM();
+}
+
+function updateDFM() {
+  const done = state.items.filter(x => x !== null).length;
+  const passed = state.items.filter(x => x === true).length;
+  const pct = Math.round((done / 12) * 100);
+  const bar = document.getElementById('dfm-progress-bar');
+  bar.style.width = pct + '%';
+  bar.className = 'progress-bar' + (pct >= 80 ? ' good' : pct >= 40 ? '' : '');
+  document.getElementById('dfm-progress-text').textContent = done + ' / 12 items';
+  document.getElementById('cnt-dfm').textContent = done < 12 ? (12 - done) + ' left' : '✓';
+  document.getElementById('cnt-dfm').className = 'nav-count' + (done < 12 ? ' warn' : '');
+  document.getElementById('overall-progress').style.width = pct + '%';
+  document.getElementById('overall-pct').textContent = pct + '% complete';
+  // Dashboard
+  document.getElementById('dash-dfm').textContent = pct + '%';
+  updateGateDFM();
+}
+
+function updateGateDFM() {
+  const done = state.items.filter(x => x !== null).length;
+  const pct = Math.round((done / 12) * 100);
+  const el = document.getElementById('gate-dfm');
+  const bar = document.getElementById('gate-dfm-bar');
+  if (el) el.textContent = pct + '%';
+  if (bar) bar.style.width = pct + '%';
+}
+
+// RCA
+let ncrCount = 2;
+function addRCA() {
+  document.getElementById('rca-form').style.display = 'block';
+  document.getElementById('rca-form').scrollIntoView({ behavior: 'smooth' });
+}
+function submitRCA() {
+  const desc = document.getElementById('ncr-desc').value;
+  const sev = document.getElementById('ncr-sev').value;
+  const why = document.getElementById('ncr-why').value;
+  const action = document.getElementById('ncr-action').value;
+  if (!desc) return;
+  ncrCount++;
+  const sevClass = sev === 'HIGH' ? 'sev-high' : sev === 'MEDIUM' ? 'sev-med' : 'sev-low';
+  const row = `<tr>
+    <td style="font-family:var(--mono);font-size:12px;color:var(--accent)">NCR-00${ncrCount}</td>
+    <td><strong>${desc}</strong></td>
+    <td><span class="severity ${sevClass}">${sev}</span></td>
+    <td><div class="why-chain">${why || 'Pending'}</div></td>
+    <td style="font-size:12px;color:var(--text2)">${action || 'TBD'}</td>
+    <td><span class="severity ${sevClass}" style="cursor:pointer" onclick="this.innerHTML=this.innerHTML==='OPEN'?'CLOSED':'OPEN'">OPEN</span></td>
+  </tr>`;
+  document.getElementById('rca-tbody').insertAdjacentHTML('beforeend', row);
+  document.getElementById('rca-form').style.display = 'none';
+  document.getElementById('ncr-desc').value = '';
+  document.getElementById('ncr-why').value = '';
+  document.getElementById('ncr-action').value = '';
+  const cnt = document.getElementById('cnt-rca');
+  cnt.textContent = ncrCount;
+}
+
+// GD&T CMM re-run animation
+function rerunCMM() {
+  const ring = document.getElementById('conformance-ring');
+  const score = document.getElementById('score-pct');
+  ring.style.transition = 'stroke-dashoffset 1.2s ease';
+  ring.style.strokeDashoffset = '314';
+  score.textContent = '—';
+  setTimeout(() => {
+    ring.style.strokeDashoffset = '47';
+    score.textContent = '85%';
+  }, 800);
+}
+
+// Export report (print)
+function exportReport() {
+  const done = state.items.filter(x => x !== null).length;
+  const passed = state.items.filter(x => x === true).length;
+  alert(`Manufacturing QA Report — SmartTRAC-V3\n\nDFM/DFA: ${done}/12 items reviewed (${passed} pass)\nGD&T Conformance: 85% (1 FAIL — NCR required)\nOpen NCRs: ${ncrCount}\nNPI Phase: Production Validation\nGate Readiness: 78%\n\nEngineer: G. Caires\n\n[In production, this would generate a PDF with full data and sign-off.]`);
+}
+
+// Clock
+function tick() {
+  const now = new Date();
+  document.getElementById('clock').textContent =
+    now.toLocaleDateString('en-US', { month:'short', day:'numeric' }) + '  ' +
+    now.toLocaleTimeString('en-US', { hour:'2-digit', minute:'2-digit', second:'2-digit' });
+}
+tick(); setInterval(tick, 1000);
+
+// Init date
+document.getElementById('insp-date').value = new Date().toISOString().slice(0, 10);
+
+// Initial update
+updateDFM();
+</script>
+</body>
+</html>
